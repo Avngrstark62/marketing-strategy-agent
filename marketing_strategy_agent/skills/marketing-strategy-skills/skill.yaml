@@ -1,0 +1,388 @@
+# Marketing Strategy Agent Skill
+# AI-powered marketing strategy assistant combining market research with campaign planning
+
+# Basic Metadata
+id: marketing-strategy-agent-v1
+name: marketing-strategy-agent
+version: 1.0.0
+author: thakurabhijeetsingh79@gmail.com
+
+# Description
+description: |
+  An AI-powered marketing strategy assistant that creates comprehensive marketing campaigns
+  through multi-agent collaboration. This skill enables market research, strategic planning,
+  compelling copywriting, and performance measurement planning. It analyzes target audiences,
+  competitors, and market opportunities to deliver actionable marketing plans with copy variants
+  and KPI frameworks.
+
+# Tags and Modes
+tags:
+  - marketing-strategy
+  - campaign-planning
+  - market-research
+  - copywriting
+  - performance-analytics
+  - audience-targeting
+  - channel-strategy
+  - brand-messaging
+  - conversion-optimization
+
+input_modes:
+  - text/plain
+  - application/json
+
+output_modes:
+  - text/plain
+  - application/json
+  - text/markdown
+
+# Example Queries
+examples:
+  - "Create a marketing strategy for launching a new energy drink targeting Gen Z athletes"
+  - "Develop a DTC paid social campaign for a sustainable fashion brand"
+  - "Plan a B2B content marketing strategy for a SaaS company entering the healthcare vertical"
+  - "Design a product launch campaign for an AI-powered productivity tool"
+  - "Build a multi-channel strategy for a premium coffee subscription service"
+
+# Detailed Capabilities
+capabilities_detail:
+  market_research:
+    supported: true
+    analysis_types:
+      - target_audience_segmentation
+      - competitor_positioning
+      - market_opportunities
+      - threat_assessment
+    outputs:
+      - audience_personas
+      - competitive_landscape
+      - market_insights
+
+  strategy_planning:
+    supported: true
+    deliverables:
+      - campaign_objectives
+      - channel_recommendations
+      - budget_allocation
+      - timeline_planning
+      - messaging_pillars
+    channels:
+      - paid_social
+      - content_marketing
+      - email_marketing
+      - influencer_partnerships
+      - paid_search
+      - seo_organic
+
+  copywriting:
+    supported: true
+    copy_types:
+      - headlines
+      - social_posts
+      - email_subject_lines
+      - email_body_copy
+      - ad_copy
+      - landing_page_copy
+    features:
+      - variant_generation
+      - ab_test_ready
+      - conversion_optimized
+      - brand_voice_consistent
+
+  performance_measurement:
+    supported: true
+    components:
+      - kpi_definition
+      - tracking_instrumentation
+      - ab_test_planning
+      - reporting_cadence
+      - optimization_loops
+    metrics:
+      - acquisition_metrics
+      - engagement_metrics
+      - conversion_metrics
+      - retention_metrics
+      - roi_tracking
+
+# Requirements
+requirements:
+  packages:
+    - crewai>=0.152.0
+    - bindu>=2026.1.7
+    - openai>=1.60.0
+    - python-dotenv>=1.0.1
+  system: []
+  min_memory_mb: 512
+  external_services:
+    - OpenAI API or OpenRouter API
+
+# Performance Metrics
+performance:
+  avg_processing_time_ms: 15000
+  avg_time_per_agent_ms: 3500
+  max_concurrent_requests: 3
+  memory_per_request_mb: 512
+  timeout_seconds: 120
+  agents_count: 4
+  scalability: horizontal
+
+# Tool Restrictions
+allowed_tools:
+  - CrewAI
+  - MarketResearch
+  - StrategyPlanning
+  - Copywriting
+  - PerformanceAnalytics
+  - Read
+  - Analyze
+  - Generate
+
+# Rich Documentation
+documentation:
+  overview: |
+    This agent specializes in marketing strategy development using a 4-agent crew system.
+    It orchestrates market researchers, strategy planners, copywriters, and performance
+    analysts to create comprehensive, actionable marketing campaigns.
+
+    The agent excels at breaking down complex marketing challenges, analyzing competitive
+    landscapes, crafting compelling messaging, and establishing measurement frameworks
+    that drive ROI-focused campaigns.
+
+  use_cases:
+    when_to_use:
+      - User needs a complete marketing campaign strategy
+      - User wants to launch a new product or service
+      - User requests market research and competitive analysis
+      - User needs copy variants for A/B testing
+      - User wants to define KPIs and measurement plans
+      - User asks for channel recommendations and budget allocation
+      - User needs multi-channel campaign coordination
+
+    when_not_to_use:
+      - Simple social media post generation (use copywriting agent)
+      - Real-time campaign performance analysis (use analytics agent)
+      - Brand identity or logo design (use creative agent)
+      - Website development or technical implementation
+      - Media buying execution or ad platform management
+      - In-depth SEO audits (use SEO specialist agent)
+      - Customer service or support responses
+
+  input_structure: |
+    Accepts marketing briefs with campaign context:
+
+    {
+      "input": "Campaign description or business context",
+      "product": "Product/service being marketed",
+      "target_audience": "Primary audience (optional)",
+      "budget": "Budget range (optional)",
+      "timeline": "Launch timeline (optional)",
+      "channels": "Preferred channels (optional)",
+      "objectives": "Campaign goals (optional)"
+    }
+
+    Query constraints:
+    - Max input length: 1000 characters
+    - Processing time: ~15-120 seconds
+    - Language: English primary
+    - Context depth: Brief to detailed
+
+  output_format: |
+    Comprehensive Marketing Plan:
+    {
+      "success": true,
+      "plan": {
+        "research_insights": {
+          "target_audience": "Audience segments and personas...",
+          "competitors": "Key competitors and positioning...",
+          "opportunities": "Market opportunities identified...",
+          "threats": "Challenges and risks..."
+        },
+        "campaign_strategy": {
+          "objective": "Primary campaign goal...",
+          "channels": ["channel1", "channel2"],
+          "channel_rationale": "Why these channels...",
+          "budget_allocation": "Budget breakdown...",
+          "timeline": "Campaign timeline...",
+          "messaging_pillars": ["pillar1", "pillar2", "pillar3"]
+        },
+        "copy_variants": {
+          "headlines": ["headline1", "headline2", "headline3"],
+          "social_posts": ["post1", "post2", "post3"],
+          "email_subjects": ["subject1", "subject2"],
+          "email_body": ["body1", "body2"]
+        },
+        "measurement_plan": {
+          "kpis": ["kpi1", "kpi2", "kpi3"],
+          "tracking_events": "Instrumentation notes...",
+          "ab_tests": "Suggested tests and cadence...",
+          "reporting": "Dashboard metrics and cadence..."
+        }
+      },
+      "metadata": {
+        "processing_time_ms": 18500,
+        "agents_used": 4,
+        "confidence_score": 0.85
+      }
+    }
+
+  error_handling:
+    - "Insufficient brief: Requests more context about product/audience"
+    - "API errors: Returns partial results with error details"
+    - "Timeout: Returns completed agent outputs with indication of incomplete work"
+    - "Invalid channels: Suggests alternative channels based on objectives"
+    - "Budget constraints: Adjusts strategy to fit specified budget"
+    - "Unclear objectives: Infers goals from context or asks for clarification"
+
+  examples:
+    - title: "Energy Drink Launch Campaign"
+      input:
+        input: "Launch a DTC paid social campaign for a new energy drink targeting Gen Z athletes"
+      output:
+        success: true
+        plan:
+          research_insights:
+            target_audience: "Gen Z athletes (18-24), fitness enthusiasts, competitive gamers..."
+            competitors: "Red Bull, Monster, Celsius positioning analysis..."
+            opportunities: "Clean energy, sustainability messaging, gaming sponsorships..."
+          campaign_strategy:
+            objective: "Drive 10K trial orders in Q1 with 15% conversion rate"
+            channels: ["TikTok", "Instagram", "Fitness influencer partnerships"]
+            budget_allocation: "60% paid social, 30% influencer, 10% content"
+          copy_variants:
+            headlines: ["Power Your Peak Performance", "Energy That Moves With You", "Clean Fuel, Pure Results"]
+          measurement_plan:
+            kpis: ["CAC <$25", "ROAS >3.5", "Trial to subscription >20%"]
+
+    - title: "B2B SaaS Healthcare Strategy"
+      input:
+        input: "Plan a B2B content marketing strategy for a SaaS company entering the healthcare vertical"
+      output:
+        success: true
+        plan:
+          research_insights:
+            target_audience: "Healthcare IT directors, practice administrators, HIPAA compliance officers..."
+            competitors: "Epic, Cerner, Athenahealth positioning..."
+          campaign_strategy:
+            objective: "Generate 500 qualified leads in 6 months with 8% MQL to SQL rate"
+            channels: ["LinkedIn thought leadership", "Healthcare webinars", "Industry publications"]
+          copy_variants:
+            headlines: ["Secure Patient Data. Simplified.", "Healthcare IT That Just Works"]
+
+    - title: "Sustainable Fashion DTC Campaign"
+      input:
+        input: "Develop a DTC paid social campaign for a sustainable fashion brand"
+      output:
+        success: true
+        plan:
+          research_insights:
+            target_audience: "Eco-conscious millennials, ethical shoppers, fashion-forward sustainability advocates..."
+            competitors: "Patagonia, Everlane, Reformation..."
+          campaign_strategy:
+            objective: "Achieve $500K revenue in Q2 with 4.5% conversion rate"
+            channels: ["Instagram", "Pinterest", "Sustainable fashion influencers"]
+          measurement_plan:
+            kpis: ["ROAS >4.0", "AOV >$120", "Repeat purchase rate >25%"]
+
+  best_practices:
+    for_developers:
+      - "Provide detailed briefs including product, audience, and objectives for best results"
+      - "Specify budget and timeline constraints upfront to get realistic recommendations"
+      - "Use clear campaign types (DTC, B2B, product launch, etc.) for targeted strategies"
+      - "Request specific channels if you have platform preferences or restrictions"
+      - "Monitor processing time and implement timeout handling for long-running campaigns"
+      - "Cache common campaign frameworks to improve performance"
+
+    for_orchestrators:
+      - "Route marketing strategy requests to this agent"
+      - "Chain with creative agents for visual asset generation"
+      - "Consider query complexity for timeout settings (15-120s typical)"
+      - "Use confidence scores for quality assurance"
+      - "Implement fallback to simpler strategy for time-sensitive queries"
+      - "Monitor token usage as multi-agent workflows consume more resources"
+      - "Combine with analytics agents for ongoing campaign optimization"
+
+  installation: |
+    Required packages:
+    pip install crewai bindu openai python-dotenv
+
+    Environment variables:
+    OPENAI_API_KEY=your_openai_api_key
+    OPENROUTER_API_KEY=your_openrouter_api_key  # Alternative to OpenAI
+    MODEL_NAME=openai/gpt-4o  # Optional, defaults to gpt-4o
+
+    For CrewAI multi-agent orchestration:
+    # No additional system dependencies required
+    # Uses CrewAI framework for agent coordination
+
+  versioning:
+    - version: "1.0.0"
+      date: "2026-01-16"
+      changes: "Initial release with 4-agent crew: market research, strategy, copywriting, analytics"
+    - version: "1.1.0"
+      status: "planned"
+      changes: "Add SEO integration and competitor ad analysis"
+    - version: "1.2.0"
+      status: "planned"
+      changes: "Enhanced A/B testing framework and multi-language support"
+
+# Assessment fields for skill negotiation
+assessment:
+  keywords:
+    - marketing
+    - campaign
+    - strategy
+    - advertising
+    - branding
+    - copywriting
+    - market-research
+    - target-audience
+    - positioning
+    - channels
+    - kpis
+    - measurement
+    - launch
+    - promotion
+    - conversion
+    - messaging
+
+  specializations:
+    - domain: dtc_ecommerce
+      confidence_boost: 0.3
+    - domain: b2b_saas
+      confidence_boost: 0.3
+    - domain: product_launch
+      confidence_boost: 0.3
+    - domain: paid_social
+      confidence_boost: 0.2
+    - domain: content_marketing
+      confidence_boost: 0.2
+
+  anti_patterns:
+    - "technical implementation"
+    - "graphic design"
+    - "video production"
+    - "website development"
+    - "media buying execution"
+    - "real-time bidding"
+    - "customer support"
+    - "sales enablement"
+    - "brand logo design"
+
+  complexity_indicators:
+    simple:
+      - "quick campaign idea"
+      - "single channel"
+      - "basic messaging"
+      - "simple product"
+    medium:
+      - "marketing strategy"
+      - "multi-channel campaign"
+      - "competitive analysis"
+      - "copy variants"
+      - "kpi framework"
+    complex:
+      - "comprehensive marketing plan"
+      - "product launch strategy"
+      - "market entry strategy"
+      - "full campaign blueprint"
+      - "integrated measurement framework"
