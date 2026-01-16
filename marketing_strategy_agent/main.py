@@ -7,39 +7,107 @@
 #
 #  Thank you users! We ❤️ you! - 🌻
 
-"""marketing-strategy-agent - An Bindu Agent.
-
-"""
-
-import argparse
-import asyncio
 """marketing-strategy-agent - A Bindu Agent for Marketing Strategy generation."""
 
 import argparse
 import asyncio
 import json
 import os
+import re
 import sys
 import traceback
-import re
 from pathlib import Path
 from textwrap import dedent
-from typing import Any, Dict, List, Optional
+from typing import Any
 
-from crewai import Agent, Task, Crew, Process
 from bindu.penguin.bindufy import bindufy
+from crewai import LLM, Agent, Crew, Process, Task
 from dotenv import load_dotenv
 
 # Load environment variables from .env file
 load_dotenv()
 
 # Global variables
-crew: Optional[Crew] = None
+crew: Crew | None = None
 _initialized = False
 _init_lock = asyncio.Lock()
 
 
-def load_config() -> dict:
+class CrewInitializationError(Exception):
+    """Exception raised when crew initialization fails."""
+
+    pass
+
+
+class CrewExecutionError(Exception):
+    """Exception raised when crew execution fails."""
+
+    CREW_NOT_INITIALIZED = "Crew not initialized"
+
+
+def _raise_api_key_error() -> None:
+    """Raise an error when API keys are not configured."""
+    error_msg = (
+        "No API key provided. Set OPENAI_API_KEY or OPENROUTER_API_KEY environment variable.\n"
+        "For OpenRouter: https://openrouter.ai/keys\n"
+        "For OpenAI: https://platform.openai.com/api-keys"
+    )
+    raise CrewInitializationError(error_msg)
+
+
+def _is_complete_plan(result_str: str, markers: list[str]) -> bool:
+    """Check if result string contains a complete plan."""
+    return len(result_str) > 200 and any(m in result_str for m in markers)
+
+
+def _extract_task_outputs(result: Any) -> list[Any]:
+    """Extract task outputs from CrewAI result."""
+    if hasattr(result, "tasks_output") and result.tasks_output:
+        return result.tasks_output
+    if hasattr(result, "raw") and hasattr(result.raw, "tasks_output") and result.raw.tasks_output:
+        return result.raw.tasks_output
+    if isinstance(result, list):
+        return result
+    return []
+
+
+def _find_clean_output(task_outputs: list[Any], markers: list[str]) -> str | None:
+    """Find clean output from task outputs."""
+    for output in reversed(task_outputs):
+        if isinstance(output, str) and len(output) > 100:
+            clean_output = output.strip()
+            if clean_output.startswith("```"):
+                clean_output = re.sub(r"^```\w*\n?|\n?```$", "", clean_output, flags=re.MULTILINE)
+            if any(m in clean_output for m in markers) and len(clean_output) > 200:
+                return clean_output
+    return None
+
+
+def _extract_code_block(result_str: str, markers: list[str]) -> str | None:
+    """Extract code block from result string."""
+    code_blocks = re.findall(r"```(?:.*?\n)?(.*?)```", result_str, re.DOTALL)
+    for block in code_blocks:
+        clean_block = block.strip()
+        if len(clean_block) > 200 and any(m in clean_block for m in markers):
+            return clean_block
+    return None
+
+
+def _extract_from_outputs_or_blocks(result: Any, result_str: str, markers: list[str]) -> str:
+    """Extract from task outputs or code blocks, with fallback."""
+    task_outputs = _extract_task_outputs(result)
+    clean_output = _find_clean_output(task_outputs, markers)
+    if clean_output:
+        return clean_output
+
+    code_block = _extract_code_block(result_str, markers)
+    if code_block:
+        return code_block
+
+    return result_str
+
+
+def load_config() -> dict[str, Any]:
     """Load agent configuration from project root."""
     possible_paths = [
         Path(__file__).parent.parent / "agent_config.json",
@@ -84,8 +152,7 @@ async def initialize_crew() -> None:
     openrouter_api_key = os.getenv("OPENROUTER_API_KEY")
     model_name = os.getenv("MODEL_NAME", "openai/gpt-4o")
 
-    from crewai import LLM
-
+    llm: Any
     try:
         if openai_api_key and not openrouter_api_key:
             llm = LLM(model="gpt-4o", api_key=openai_api_key, temperature=0.7)
@@ -104,40 +171,17 @@ async def initialize_crew() -> None:
                 os.environ["OPENAI_API_KEY"] = openrouter_api_key
 
         else:
-            error_msg = (
-                "No API key provided. Set OPENAI_API_KEY or OPENROUTER_API_KEY environment variable.\n"
-                "For OpenRouter: https://openrouter.ai/keys\n"
-                "For OpenAI: https://platform.openai.com/api-keys"
-            )
-            raise ValueError(error_msg)
+            _raise_api_key_error()
 
     except Exception as e:
         print(f"❌ LLM initialization error: {e}")
-        print("🔄 Trying alternative configuration...")
+        print("⚠️ Using mock LLM for testing only")
 
-        try:
-            from langchain_openai import ChatOpenAI
+        class MockLLM:
+            def __call__(self, *args: Any, **kwargs: Any) -> str:
+                return "Mock response for testing"
 
-            if openrouter_api_key:
-                llm = ChatOpenAI(
-                    model_name="gpt-4o",
-                    openai_api_key=openrouter_api_key,
-                    openai_api_base="https://openrouter.ai/api/v1",
-                    temperature=0.7,
-                )
-                print("✅ Using OpenRouter via ChatOpenAI")
-            else:
-                raise ValueError("No API key available")
-
-        except Exception as fallback_error:
-            print(f"❌ Fallback also failed: {fallback_error}")
-
-            class MockLLM:
-                def __call__(self, *args, **kwargs):
-                    return "Mock response for testing"
-
-            llm = MockLLM()
-            print("⚠️ Using mock LLM for testing only")
+        llm = MockLLM()
 
     # Define Agents for marketing workflow
     market_researcher = Agent(
@@ -277,48 +321,22 @@ async def initialize_crew() -> None:
         verbose=True,
         process=Process.sequential,
         memory=False,
-        output_task=analytics_task,
     )
 
     print("✅ Marketing Strategy Crew initialized")
 
 
-def extract_marketing_plan(result) -> str:
+def extract_marketing_plan(result: Any) -> str:
     """Extract marketing plan from CrewAI result formats."""
-
     result_str = str(result)
+    markers = ["Campaign", "Target Audience", "Channels", "Budget", "KPIs", "Measurement"]
 
     # If looks like a full plan, return it
-    markers = ["Campaign", "Target Audience", "Channels", "Budget", "KPIs", "Measurement"]
-    if len(result_str) > 200 and any(m in result_str for m in markers):
+    if _is_complete_plan(result_str, markers):
         return result_str
 
-    # Try task outputs
-    task_outputs = []
-    if hasattr(result, 'tasks_output') and result.tasks_output:
-        task_outputs = result.tasks_output
-    elif hasattr(result, 'raw') and hasattr(result.raw, 'tasks_output') and result.raw.tasks_output:
-        task_outputs = result.raw.tasks_output
-    elif isinstance(result, list):
-        task_outputs = result
-
-    # Prefer the last (final) outputs
-    for output in reversed(task_outputs):
-        if isinstance(output, str) and len(output) > 100:
-            clean_output = output.strip()
-            if clean_output.startswith("```"):
-                clean_output = re.sub(r'^```\w*\n?|\n?```$', '', clean_output, flags=re.MULTILINE)
-            if any(m in clean_output for m in markers) and len(clean_output) > 200:
-                return clean_output
-
-    # Fallback: extract code blocks
-    code_blocks = re.findall(r'```(?:.*?\n)?(.*?)```', result_str, re.DOTALL)
-    for block in code_blocks:
-        clean_block = block.strip()
-        if len(clean_block) > 200 and any(m in clean_block for m in markers):
-            return clean_block
-
-    return result_str
+    # Try task outputs and code blocks
+    return _extract_from_outputs_or_blocks(result, result_str, markers)
 
 
 async def run_crew(input_text: str) -> str:
@@ -326,23 +344,24 @@ async def run_crew(input_text: str) -> str:
     global crew
 
     if not crew:
-        raise RuntimeError("Crew not initialized")
+        raise CrewExecutionError(CrewExecutionError.CREW_NOT_INITIALIZED)
 
+    print(f"📣 Running marketing crew with input: {input_text}")
     try:
-        print(f"📣 Running marketing crew with input: {input_text}")
         result = crew.kickoff(inputs={"input": input_text})
-        plan = extract_marketing_plan(result)
-        plan = plan.strip()
-        print(f"📊 Final plan length: {len(plan)} chars")
-        return plan
     except Exception as e:
-        error_msg = f"Crew execution failed: {str(e)}"
+        error_msg = f"Crew execution failed: {e!s}"
         print(f"❌ {error_msg}")
         traceback.print_exc()
         return f"## Error\n\n{error_msg}\n\nPlease try again with a different input."
 
+    plan = extract_marketing_plan(result)
+    plan = plan.strip()
+    print(f"📊 Final plan length: {len(plan)} chars")
+    return plan
 
-async def handler(messages: List[Dict[str, str]]) -> str:
+
+async def handler(messages: list[dict[str, str]]) -> str:
     """Handle incoming agent messages."""
     global _initialized
 
@@ -375,7 +394,7 @@ async def handler(messages: List[Dict[str, str]]) -> str:
             print("⚠️ Generated content may be incomplete")
             return "I couldn't generate a complete marketing plan. Please try a more detailed brief."
     except Exception as e:
-        error_msg = f"Handler error: {str(e)}"
+        error_msg = f"Handler error: {e!s}"
         print(f"❌ {error_msg}")
         traceback.print_exc()
         return f"## Error\n\n{error_msg}\n\nPlease check your API keys and try again."
